@@ -41,12 +41,14 @@ flowchart LR
 
 ### 互通与多服架构
 - **原版跨端互通**：支持区块加载、方块破坏与放置、双向聊天、玩家皮肤与已适配 4D 装扮互显，以及按稳定网易账号隔离后端离线存档。
-- **多房间与选服大厅**：不设房间和国际服数量上限；支持**选服大厅（单房多服）**，一个网易房间可接入 2–8 个国际服，游戏内带在线/离线状态提示并自动转服。
+- **多房间与选服大厅**：不设房间和国际服数量上限；支持**选服大厅（单房多服）**与主城大厅，一个网易房间可接入 2–8 个国际服，支持局内 `.server` / `.hub` 与后端 `/transfer` 多跳切服。
+- **正版验证联合签发（`online-mode=true`）**：支持按国际服开启本机 RS256 OIDC 联合签发并导出公钥 `jwks.json`，控制台内置「正版验证」一键配置向导与 Linux / Windows / macOS 脚本（默认本地 `18443` 代理，支持跨机离线单文件脚本）。详见[正版验证指南](docs/online-auth.md)。
 - **突破 10 人限制（Beta）**：支持公网固定 UDP `19441` 网关自动转服与轻量入口，交接后自动释放网易大厅名额，多国际服共用单端口；超过 9 位访客同时在线尚未实测。详见[转服网关文档](docs/handoff.md)。
-- **跨版本与自动外观**：实验性支持所列 `1.21.120–26.60`（协议 `859–2225`）后端及 Purpur / Paper + Geyser；按后端协议自动下载、SHA256 校验、缓存并下发兼容资源包，无需手动导入。见[多版本说明](docs/multiversion.md)与[适配清单](docs/compatibility-status-26.60.md)。
+- **跨版本与自动外观**：实验性支持所列 `1.21.120–26.70`（协议 `859–2259`）后端及 Purpur / Paper + Geyser；按后端协议自动下载、SHA256 校验、缓存并下发兼容资源包，无需手动导入。见[多版本说明](docs/multiversion.md)与[适配清单](docs/compatibility-status-26.60.md)。
 
 ### 运维与安全能力
-- **多平台通知推送与 QQ 群公告**：内置独立「通知」管理页，支持 OneBot v11（QQ 群 / 私聊）、飞书、钉钉、企业微信、Discord、Telegram、Bark（iOS）与通用 JSON 共 8 大平台及 8 类事件，无需停房即时生效；支持选服大厅去重、各平台 `@提醒` / 铃声 / 话题推送、按事件独立消息模板，以及 QQ 群自动替换维护唯一一条最新房间号群公告（多服同群自动合并，支持 `{{room_id:服名}}` 拆开插槽）。
+- **多平台通知、QQ 群公告与群指令**：内置独立「通知」管理页，支持 OneBot v11（QQ 群 / 私聊）、飞书、钉钉、企业微信、Discord、Telegram、Bark（iOS）与通用 JSON 共 8 大平台及 8 类事件，无需停房即时生效；支持选服大厅去重、按事件独立消息模板、QQ 群自动替换维护唯一一条最新房间号群公告，以及 OneBot 群指令（`查房` / `列表` / `开房` / `停房` / `重开`）。
+- **好友自动化与原生进房邀请卡片**：支持玩家进入大厅房间时自动发送好友申请（跳过已有好友 + 24 小时去重）、手动按 UID 添加好友，以及单个/全部/开房自动发送网易官方可点击 `[分享] 房间邀请` 卡片（带 `0x0501` 回包确认与限流自动重试）。
 - **玩家真实 IP 透传**：自动向后端 `Login` `ClientData` 写入防伪造的 `ClientIP` / `ClientPort`，同步原子更新 `logs/player_ips.json` 并在日志中记录来源地址；支持按国际服可选开启 **UDP HAProxy PROXY Protocol v2**（适配 Geyser 等兼容后端，无需改插件即可原生显示真实 IP）。
 - **Web 管理控制台**：内置管理员登录（首次启动使用终端一次性初始化码），集中管理国际服、选服大厅、网易账号、好友申请与私信、实时概览及可筛选/搜索/轮转的运行日志。
 - **签名校验一键更新**：支持在控制台自动检查、下载、校验 SHA256 与 Ed25519 发布签名并重启升级，GitHub 访问受限时自动切换内置加速镜像。
@@ -60,7 +62,7 @@ flowchart LR
 
 ### 1. 准备后端服务器
 
-运行你自己的 Bedrock Dedicated Server（BDS）、Purpur / Paper + Geyser 或其他已验证的基岩服务端。网易侧固定使用协议 `898`，国际服侧推荐 **BDS `1.21.130.4`**，并实验性支持所列 **`1.21.120–26.60`** 构建。
+运行你自己的 Bedrock Dedicated Server（BDS）、Purpur / Paper + Geyser 或其他已验证的基岩服务端。网易侧固定使用协议 `898`，国际服侧推荐 **BDS `1.21.130.4`**，并实验性支持所列 **`1.21.120–26.70`** 构建。
 
 在 BDS 的 `server.properties` 中设置：
 
@@ -70,7 +72,7 @@ compression-algorithm=zlib
 block-network-ids-are-hashes=true
 ```
 
-> NEMCBridge 会将玩家映射为稳定的后端离线身份，因此后端需关闭 Xbox 正版校验；离线身份不代表 Xbox 认证，请合理配置防火墙和游戏权限。
+> 默认离线模式下 NEMCBridge 会将玩家映射为稳定的后端离线身份，请合理配置防火墙和游戏权限；若需要后端开启 **`online-mode=true`** 正版校验，请开启国际服的「正版联合签发」并参考控制台「正版验证」页面或[正版验证指南](docs/online-auth.md)。
 
 ### 2. 下载并启动
 
@@ -105,11 +107,12 @@ chmod +x NEMCBridge
 | --- | --- |
 | 网易客户端 | `3.10.5.301327`（协议 `898`） |
 | 网易房间内核 | `1.21.130.0`（房间协议由 FGAuth 返回） |
-| 官方 BDS | 推荐 `1.21.130.4`（`898`）；实验性覆盖所列 `1.21.120–26.60`（`859–2225`） |
-| 其他服务端 | Purpur / Paper + Geyser（`859–2225`）、LeviLamina、Endstone、PocketMine-MP、PowerNukkitX、Nukkit / Nukkit-MOT、Allay、Cloudburst、Dragonfly |
+| 官方 BDS | 推荐 `1.21.130.4`（`898`）；实验性覆盖所列 `1.21.120–26.70`（`859–2259`） |
+| 其他服务端 | Purpur / Paper + Geyser（`859–2259`）、LeviLamina、Endstone、PocketMine-MP、PowerNukkitX、Nukkit / Nukkit-MOT、Allay、Cloudburst、Dragonfly |
 
 - [官网与中文文档（推荐）](https://nemcbridge.ucket.top/wiki/)
 - [部署指南](docs/setup.md)（含真实 IP 透传、PROXY Protocol v2、远程管理与升级校验）
+- [正版验证指南（online-mode=true）](docs/online-auth.md)
 - [自动转服与选服大厅](docs/handoff.md)
 - [多版本支持](docs/multiversion.md) · [26.60 适配清单](docs/compatibility-status-26.60.md)
 - [服务端兼容报告](docs/server-compatibility.md) · [完整兼容性边界](docs/compatibility.md)
