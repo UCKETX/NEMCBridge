@@ -81,7 +81,7 @@ gameplay:
 | `transfer_address` | 多国际服共用的公网转服入口，填写本机 UDP 19441 对应的 `公网域名或IP:端口`，默认留空 |
 | `servers[].auto_transfer` | 该国际服的「突破10人限制（Beta）」开关，默认关闭；需先配置全局公网网关，见[网关配置](handoff.md) |
 | `servers[].proxy_protocol` | 该国际服的 UDP HAProxy PROXY Protocol v2 开关，默认关闭；仅面向 Geyser、WaterdogPE 等兼容后端 |
-| `notifications` | 独立多通道通知配置列表（支持 OneBot / 飞书 / 钉钉 / 企业微信 / Discord / Telegram / Bark / 通用 JSON），可在控制台「通知」页可视化管理并即时生效 |
+| `notifications` | 独立多通道通知配置列表（支持 OneBot / QQ 官方机器人 / 飞书 / 钉钉 / 企业微信 / Discord / Telegram / Bark / 通用 JSON），可在控制台「通知」页可视化管理并即时生效 |
 | `room_settings` | 每个房间账号独立的房间参数，按令牌顺序保存；包含下列房间名称、密码、版本、人数、公开性、权限、等级、标签、PvP 和自动同意好友选项。旧配置中的同名顶层字段作为迁移和新增账号的默认值 |
 | `room_name` / `room_password` | 房间名称（只能是控制台下拉菜单中的内置标题）与密码（6 位数字或留空；旧版本的其他格式密码会被清除） |
 | `room_game_version` | 网易房间内核版本，当前适配 `1.21.130.0` |
