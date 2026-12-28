@@ -15,6 +15,7 @@
 | 2169 | Bedrock 26.45 | 官方 BDS 1.26.45.1，RakNet/BDS/WebRTC 验证 |
 | 2193 | Bedrock 26.50 系列 | 官方 BDS 1.26.51.1，NetherNet/BDS/WebRTC 验证 |
 | 2225 | Bedrock 26.60 | 官方 BDS 1.26.60.6，NetherNet/BDS/WebRTC 验证 |
+| 2259 | Bedrock 26.70 系列、Geyser 26.71 | Geyser 2.13.0-b1358，NetherNet 直连和 WebRTC 通过 |
 
 兼容性由实际游戏协议决定。同协议其他补丁版可以通过检查，但只有表中 BDS 构建完成本轮自动验证。不支持协议 844 或更早版本，不接受表外协议；不会仅改写版本号后强行转发。多协议代理须接受 pong 中声明的协议，暂不遍历协商其余版本。国际版客户端直连后端时仍须匹配后端支持的版本。
 
@@ -23,6 +24,12 @@
 使用独立测试世界运行 BDS 1.26.0.2，实际探测返回版本 `1.26.0`、协议 `924`；现有转换无需修改。9 项实服测试全部通过，无跳过：离线登录与游戏加密、缓存区块、WebRTC 世界加载，以及直连/WebRTC 的中文聊天、命令和动作往返。测试使用网易 898 合成客户端，不能替代真实网易客户端的渲染与交互验收。
 
 BDS 下载元数据来自 EndstoneMC/bedrock-server-data 的 `v2/release/1.26.0/metadata.json`，下载地址指向 minecraft.net 的 `bedrock-server-1.26.0.2.zip`，已核对 SHA256。测试日志保存在忽略目录 `runtime/compat-260/integration.log`。本轮验证的是此构建，未将“26.0.6”作为独立构建验证。
+
+## Geyser 26.71 验证
+
+2.0 Beta 在同机独立 Java 测试世界和 Geyser Standalone 2.13.0-b1358 上复测，使用本机回环地址，HTTP 信令端口为 `19271`，WebRTC 数据端口为 UDP `19272`。桥接自动识别基岩版 26.71（协议 `2259`）。网易协议 898 模拟客户端通过直连和 WebRTC 两条链路完成进服、地形加载、中文与 Emoji 聊天、挥手及命令回执测试。
+
+复测时将下方示例的信令地址换成实际地址，并设置 `NEMCBRIDGE_GEYSER_TEST_PROTOCOL=auto`。本次未验证官方 BDS 26.71 或网易手机客户端渲染。配置与进服错误码见 [Geyser 接入](https://nemcbridge.ucket.top/wiki/geyser/)。
 
 ## Geyser 验证（2026-11-07）
 
@@ -53,7 +60,7 @@ Allay、PowerNukkitX、Nukkit、Nukkit-MOT、PocketMine-MP、Cloudburst、Dragon
 
 ## 转换范围
 
-链路为「网易 898 ↔ 标准 898 ↔ 后端 859/860/898/924/944/975/1001/2168/2169/2193/2225」。登录和 RequestNetworkSettings 使用自动探测到的后端协议。后端游戏 AES 加密仍在桥接中终止，转换发生在明文阶段，网易侧继续使用原有 WebRTC 传输。
+链路为「网易 898 ↔ 标准 898 ↔ 后端 859/860/898/924/944/975/1001/2168/2169/2193/2225/2259」。登录和 RequestNetworkSettings 使用自动探测到的后端协议。后端游戏 AES 加密仍在桥接中终止，转换发生在明文阶段，网易侧继续使用原有 WebRTC 传输。
 
 - 860 StartGame 移除旧 TickDeathSystemsEnabled 标志，保留其他世界数据，再进行网易世界扩展转换。
 - 双向转换 Text、CommandRequest、CommandOutput、AvailableCommands、Animate、Interact，以及资源包栈、药水效果、事件、调试标记和镜头辅助预设的不同字段布局。
@@ -152,8 +159,8 @@ Allay、PowerNukkitX、Nukkit、Nukkit-MOT、PocketMine-MP、Cloudburst、Dragon
 ## 复验方法
 
 ```sh
-go test ./internal/... ./cmd/...
-go vet ./internal/... ./cmd/...
+go test ./...
+go vet ./...
 go test -race ./internal/netease ./internal/bridge
 go test ./internal/bedrock -run '^$' -fuzz FuzzLegacyPackets -fuzztime=10s
 
@@ -171,8 +178,6 @@ python scripts/test_bds_permissions.py --bds-dir <BDS程序目录> --scenario mo
 # 新物品替代显示、背包拆分移动与重连存档（26.10/26.20）。
 python scripts/test_bds_permissions.py --bds-dir <BDS程序目录> --scenario content-fallback
 ```
-
-主源码测试不包含被 Git 忽略的 `runtime/` 临时分析程序；旧工作区中的这些程序可能因历史 API 变化使根目录 `go test ./...` 失败。正式干净检出不包含它们。
 
 860 布局与样本来自 [gophertunnel v1.51.1](https://github.com/Sandertv/gophertunnel/tree/v1.51.1/minecraft/protocol)，与 [v1.52.2](https://github.com/Sandertv/gophertunnel/tree/v1.52.2/minecraft/protocol) 比较。派生代码的 MIT 许可证随 `internal/bedrock/LICENSE-GOPHERTUNNEL` 保留。样本再生成说明见 `internal/bedrock/testdata/860/README.md`。
 

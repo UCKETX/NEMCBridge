@@ -44,14 +44,16 @@ block-network-ids-are-hashes=true
 
 ### Purpur / Paper + Geyser（实验性）
 
-Geyser 必须在探测响应中声明已支持的协议：859、860、898、924、944、975、1001、2168、2169、2193 或 2225，对应 1.21.120–26.60 的已列版本。桥接按连接选择固定版本的原版顺序方块表，自动转换区块、更新、物品、配方、实体方块 metadata 和玩家交互。多协议代理必须接受自己声明的协议，桥接暂不遍历尝试其余版本。不要在 Java 的 `server.properties` 中添加 `block-network-ids-are-hashes`；该选项只对 BDS 有效。
+Geyser 必须在探测响应中声明已支持的协议：859、860、898、924、944、975、1001、2168、2169、2193、2225 或 2259，对应 1.21.120–26.71 的已列版本。桥接按连接选择固定版本的原版顺序方块表，自动转换区块、更新、物品、配方、实体方块 metadata 和玩家交互。多协议代理必须接受自己声明的协议，桥接暂不遍历尝试其余版本。不要在 Java 的 `server.properties` 中添加 `block-network-ids-are-hashes`；该选项只对 BDS 有效。
 
 桥接目标填写 Geyser 的基岩版入口，不能填写 Java 游戏 TCP 端口：
 
 - RakNet：`主机:UDP端口`，例如 `127.0.0.1:19132`。
 - NetherNet：内置信令的 `http://主机:端口` 或已配置 TLS 的 `https://主机:端口`。本轮新版 Geyser 使用此入口；信令端口及 `bedrock.webrtc-port` 对应的 UDP 端口均须可达，`bedrock.signaling.advertise-addresses` 应声明桥接可访问的地址。
 
-Geyser 需要允许桥接的离线 Bedrock 身份。新版配置：
+Geyser 需要允许桥接的离线 Bedrock 身份。仅在入口限制为可信桥接可访问时使用以下配置。Geyser 2.13.0-b1358（26.71）开启 Bedrock 登录验证时，状态查询仍可成功，但桥接的自签名身份会在游戏握手时收到 HTTP 401（NB-216）。请同时核对信令代理的身份验证设置。
+
+新版配置：
 
 ```yaml
 advanced:
@@ -59,7 +61,11 @@ advanced:
     validate-bedrock-login: false
 gameplay:
   enable-custom-content: false
+  # 如需在下界基岩层上方（Y >= 128）正常渲染和建造方块，请开启此项（旧版 Geyser 为 above-bedrock-nether-building: true）
+  nether-roof-workaround: true
 ```
+
+基岩版及网易客户端在下界维度（`Dimension=1`）原生将高度写死为 `Y=0..127`，Geyser 默认（`nether-roof-workaround: false`）也会在服务端直接丢弃 `Y >= 128` 的下界子区块，导致基岩层以上方块不渲染。开启 `gameplay.nether-roof-workaround: true` 并重启 Geyser 后，Geyser 会将下界映射为高度 `Y=0..255` 的维度 `2` 并附带下界迷雾（`minecraft:fog_hell`），桥接已完整兼容其区块、缓存及方块更新转发。
 
 关闭自定义内容后仍保留新版原版数据驱动方块的声明；桥接只接受与固定来源完全一致的原版定义，并使用已有新版外观/替代映射。自定义方块、扩展添加的顺序表和 blob 区块缓存仍不支持；检测到不兼容定义会明确报错。
 

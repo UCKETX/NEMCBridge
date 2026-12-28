@@ -24,6 +24,15 @@
 
 ---
 
+## 选择版本
+
+- **日常开房**可使用 [v1.7.1 稳定版](https://github.com/UCKETX/NEMCBridge/releases/tag/v1.7.1)。
+- **体验新功能**可选择 [v2.0.0-beta.1 测试版](https://github.com/UCKETX/NEMCBridge/releases/tag/v2.0.0-beta.1)。升级前请[备份数据目录](https://nemcbridge.ucket.top/wiki/upgrade/)，原有房间无需安装插件即可继续使用。
+
+2.0 Beta 支持在网页控制台安装和热重载 JavaScript 插件。可从 [16 个示例](https://nemcbridge.ucket.top/wiki/plugins/examples/)中选择服规菜单、UID 白名单或 QQ 群聊天互通，也可为后端配置 [RCON](https://nemcbridge.ucket.top/wiki/rcon/) 并授权可信插件执行指令。新版还支持删除好友、管理主页留言，并改进了 [Geyser 下界显示和重生](https://nemcbridge.ucket.top/wiki/geyser/)。
+
+[完整更新日志](https://nemcbridge.ucket.top/wiki/release-2/) · [插件安装指南](https://nemcbridge.ucket.top/wiki/plugins/guide/)
+
 ## 简介
 
 **NEMCBridge** 通过 FGAuth 登录房主机器人，常驻创建网易《我的世界》「本地联机」房间，并将网易玩家连接实时转换并转发到你自己的 Bedrock（或 Geyser + Java）服务器。网易玩家搜索房间号即可进入，国际版 Bedrock 玩家直接连接同一台服务器，无需在客户端安装模组或插件。
@@ -43,7 +52,7 @@ flowchart LR
 - **原版跨端互通**：支持区块加载、方块破坏与放置、双向聊天、玩家皮肤与已适配 4D 装扮互显，以及按稳定网易账号隔离后端离线存档。
 - **多房间与选服大厅**：不设房间和国际服数量上限；支持**选服大厅（单房多服）**与主城大厅，一个网易房间可接入 2–8 个国际服，支持局内 `.server` / `.hub` 与后端 `/transfer` 多跳切服。
 - **正版验证联合签发（`online-mode=true`）**：支持按国际服开启本机 RS256 OIDC 联合签发并导出公钥 `jwks.json`，控制台内置「正版验证」一键配置向导与 Linux / Windows / macOS 脚本（默认本地 `18443` 代理，支持跨机离线单文件脚本）。详见[正版验证指南](docs/online-auth.md)。
-- **突破 10 人限制（Beta）**：支持公网固定 UDP `19441` 网关自动转服与轻量入口，交接后自动释放网易大厅名额，多国际服共用单端口；超过 9 位访客同时在线尚未实测。详见[转服网关文档](docs/handoff.md)。
+- **大厅分流与自动转服（Beta）**：支持公网固定 UDP `19441` 网关自动转服与轻量入口，交接后自动释放网易大厅名额，多国际服共用单端口；超过 9 位访客同时在线尚未实测。详见[转服网关文档](docs/handoff.md)。
 - **跨版本与自动外观**：实验性支持所列 `1.21.120–26.70`（协议 `859–2259`）后端及 Purpur / Paper + Geyser；按后端协议自动下载、SHA256 校验、缓存并下发兼容资源包，无需手动导入。见[多版本说明](docs/multiversion.md)与[适配清单](docs/compatibility-status-26.60.md)。
 
 ### 运维与安全能力
@@ -108,7 +117,7 @@ chmod +x NEMCBridge
 | 网易客户端 | `3.10.5.301327`（协议 `898`） |
 | 网易房间内核 | `1.21.130.0`（房间协议由 FGAuth 返回） |
 | 官方 BDS | 推荐 `1.21.130.4`（`898`）；实验性覆盖所列 `1.21.120–26.70`（`859–2259`） |
-| 其他服务端 | Purpur / Paper + Geyser（`859–2259`）、LeviLamina、Endstone、PocketMine-MP、PowerNukkitX、Nukkit / Nukkit-MOT、Allay、Cloudburst、Dragonfly |
+| 其他服务端 | Purpur / Paper + [Geyser](https://nemcbridge.ucket.top/wiki/geyser/)（`859–2259`，含基岩版 26.71）、LeviLamina、Endstone、PocketMine-MP、PowerNukkitX、Nukkit / Nukkit-MOT、Allay、Cloudburst、Dragonfly |
 
 - [官网与中文文档（推荐）](https://nemcbridge.ucket.top/wiki/)
 - [部署指南](docs/setup.md)（含真实 IP 透传、PROXY Protocol v2、远程管理与升级校验）
