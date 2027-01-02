@@ -21,15 +21,15 @@ NEMCBridge 支持后端游戏服务端保持 `online-mode=true`，同时兼容�
 
 ---
 
-## 二、离线使用仓库脚本（Linux / Windows / macOS）
+## 二、离线使用脚本（Linux / Windows / macOS）
 
-仓库已提供独立脚本（无需修改 NEMCBridge，也无需手动敲 OpenSSL / Nginx / keytool 命令），支持：
+使用发行包时，请在控制台「正版验证」页面下载对应系统的离线脚本，按[部署指南](https://nemcbridge.ucket.top/wiki/online-auth/)操作。下方命令适用于源码目录中的独立脚本。脚本支持以下操作。
 - 自动生成带**单域名 `nameConstraints` 约束**的本地 CA（仅允许签发 `authorization.franchise.minecraft-services.net`），签发后**立即销毁 CA 私钥**；
 - 自动绕过 `hosts` 合并微软官方公钥与本地 `jwks.json`；
 - 内置轻量 HTTPS 反代（`serve` / `-Action Serve`，免装 Nginx，支持热重载 `jwks.json`）；
 - 一键生成 Nginx 配置、Java `custom-cacerts`，以及 `uninstall` 一键清理。
 
-### Linux（[`scripts/online-auth/setup-linux.sh`](../scripts/online-auth/setup-linux.sh)，默认 18443 端口，免 root / 免占 443 / 免改 hosts）
+### Linux（`scripts/online-auth/setup-linux.sh`，默认 18443 端口，免 root / 免占 443 / 免改 hosts）
 
 ```bash
 chmod +x scripts/online-auth/setup-linux.sh
@@ -49,7 +49,7 @@ java -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=18443 \
 ./scripts/online-auth/setup-linux.sh uninstall && rm -rf ./oidc-proxy
 ```
 
-### Windows（[`scripts/online-auth/setup-windows.ps1`](../scripts/online-auth/setup-windows.ps1)，零外部依赖，默认 18443 端口）
+### Windows（`scripts/online-auth/setup-windows.ps1`，零外部依赖，默认 18443 端口）
 
 ```powershell
 # 1) 一键初始化并启动代理（默认 127.0.0.1:18443，不占 443、不改 hosts；
@@ -62,7 +62,7 @@ java -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=18443 \
 .\scripts\online-auth\setup-windows.ps1 -Action Uninstall
 ```
 
-### macOS（[`scripts/online-auth/setup-macos.sh`](../scripts/online-auth/setup-macos.sh)，默认 18443 端口，免 sudo）
+### macOS（`scripts/online-auth/setup-macos.sh`，默认 18443 端口，免 sudo）
 
 ```bash
 chmod +x scripts/online-auth/setup-macos.sh

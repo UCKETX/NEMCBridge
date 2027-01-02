@@ -15,6 +15,7 @@
   "retry_seconds": 10,
   "debug": false,
   "check_updates": true,
+  "update_channel": "stable",
   "servers": [
     {
       "name": "国际服",

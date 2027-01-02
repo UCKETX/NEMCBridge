@@ -8,14 +8,14 @@
 | 860 | Bedrock 1.21.124 | 官方 BDS 1.21.124.2，新增双向转换 |
 | 859 | Bedrock 1.21.120–1.21.123 | 官方 BDS 1.21.123.2，复用 860 游戏转换并保留独立登录协议 |
 | 924 | Bedrock 26.0–26.2（网络版本 1.26.x） | 官方 BDS 1.26.0.2、1.26.2.1，BDS/WebRTC 验证 |
-| 944 | Bedrock 26.10 | 官方 BDS 1.26.10.4，BDS/WebRTC 验证 |
+| 944 | Bedrock 26.10–26.12 | 官方 BDS 1.26.10.4、1.26.12.2，BDS/WebRTC 验证 |
 | 975 | Bedrock 26.20 | 官方 BDS 1.26.20.5，BDS/WebRTC 验证 |
-| 1001 | Bedrock 26.30 | 官方 BDS 1.26.30.5，RakNet/BDS/WebRTC 验证 |
+| 1001 | Bedrock 26.30–26.33 | 官方 BDS 1.26.30.5、1.26.33.1，RakNet 直连和 WebRTC 通过 |
 | 2168 | Bedrock 26.40 | 官方 BDS 1.26.40.8，RakNet/BDS/WebRTC 验证 |
 | 2169 | Bedrock 26.45 | 官方 BDS 1.26.45.1，RakNet/BDS/WebRTC 验证 |
 | 2193 | Bedrock 26.50 系列 | 官方 BDS 1.26.51.1，NetherNet/BDS/WebRTC 验证 |
 | 2225 | Bedrock 26.60 | 官方 BDS 1.26.60.6，NetherNet/BDS/WebRTC 验证 |
-| 2259 | Bedrock 26.70 系列、Geyser 26.71 | Geyser 2.13.0-b1358，NetherNet 直连和 WebRTC 通过 |
+| 2259 | Bedrock 26.70–26.71 | 官方 BDS 1.26.71.1、Geyser 2.13.0-b1358，NetherNet 直连和 WebRTC 通过 |
 
 兼容性由实际游戏协议决定。同协议其他补丁版可以通过检查，但只有表中 BDS 构建完成本轮自动验证。不支持协议 844 或更早版本，不接受表外协议；不会仅改写版本号后强行转发。多协议代理须接受 pong 中声明的协议，暂不遍历协商其余版本。国际版客户端直连后端时仍须匹配后端支持的版本。
 
@@ -25,11 +25,61 @@
 
 BDS 下载元数据来自 EndstoneMC/bedrock-server-data 的 `v2/release/1.26.0/metadata.json`，下载地址指向 minecraft.net 的 `bedrock-server-1.26.0.2.zip`，已核对 SHA256。测试日志保存在忽略目录 `runtime/compat-260/integration.log`。本轮验证的是此构建，未将“26.0.6”作为独立构建验证。
 
+## 全协议数据包回归
+
+回归覆盖 12 个协议的双向样本。遇到不支持的独立特效或统计事件时，桥接器可跳过该包。玩家操作、背包和区块等关键数据仍严格校验。重点检查服务端能否继续接受玩家操作，以及混合批次中相邻的数据包、分屏编号和操作顺序是否保留。
+
+## 幽匿感测体潜行回归
+
+在官方 BDS 1.26.71.1 上，模拟玩家潜行靠近幽匿感测体，尚未触发尖啸声就复现了 `protocol 2259 packet 65 (to backend=false)`。服务端发来的 `SneakCloseToSculkSensorEvent` 是统计事件。其类型为 29，空载荷序号为 21。旧版桥接器能识别类型，但在转写协议 898 时找不到对应序号。
+
+同一事件在 BDS 1.21.130.4（协议 898）与 1.26.71.1 的抓包样本均为 `41 fd ff ff ff 1f 3a 01 15`。桥接器按类型和完整包长校验这类下行事件，保留原始内容。协议 859、860 的数据包缺少末尾的序号，转换时补齐。音效和粒子走各自的游戏包。
+
+用网易协议 898 模拟客户端在 BDS 1.21.124.2、1.21.130.4、1.26.33.1 和 1.26.71.1 各跑直连和 WebRTC。每条链路都收到潜行事件和尖啸音效包，随后服务端执行了玩家指令并确认打开背包。可离线回放实服样本并检查异常包处理：
+
+```sh
+go test -count=1 ./internal/bedrock ./internal/bridge -run 'Test(Sculk|Payloadless)'
+```
+
+## Geyser 长矛戳刺回归
+
+在 Paper 26.3 和 Geyser-Spigot 2.12.1（基岩版 26.66，协议 `2225`）上，网易协议 898 模拟客户端在 v1.7.1 和 v2.0.0-beta.1 均复现了 [#8](https://github.com/UCKETX/NEMCBridge/issues/8)。长矛戳刺没有目标方块。桥接器曾把占位值 `0` 当作方块哈希查表，转换失败后断开连接。修复后保留该字段，点击和破坏方块仍校验方块 ID。
+
+修复后，Geyser-Spigot 26.66 和 Geyser Standalone 26.71（协议 `2259`）均通过直连和 WebRTC 验证。测试依次装备木、石、铜、铁、金、钻石和下界合金长矛。每次攻击前后由 Java 服务端确认同一只铁傀儡从满血变为受伤，再由模拟客户端打开背包，确认仍可交互。
+
+仅在一次性测试世界中运行。测试会临时强制加载主世界区块，覆盖并清空 `(6,100,6)` 至 `(10,100,14)` 的平台。确保模拟角色使用原名，将 Java 控制台的标准输入接到仅当前用户可写的命名管道，并替换实际信令地址和管道路径。
+
+```sh
+LOBBYKEEPER_BDS_TEST=http://127.0.0.1:19271 \
+NEMCBRIDGE_GEYSER_TEST_PROTOCOL=auto \
+NEMCBRIDGE_GEYSER_CONTROL_PIPE=/path/to/java-console.fifo \
+go test -count=1 -timeout=180s ./internal/integration -run '^TestGeyserRealSpearStab$' -v
+```
+
 ## Geyser 26.71 验证
 
 2.0 Beta 在同机独立 Java 测试世界和 Geyser Standalone 2.13.0-b1358 上复测，使用本机回环地址，HTTP 信令端口为 `19271`，WebRTC 数据端口为 UDP `19272`。桥接自动识别基岩版 26.71（协议 `2259`）。网易协议 898 模拟客户端通过直连和 WebRTC 两条链路完成进服、地形加载、中文与 Emoji 聊天、挥手及命令回执测试。
 
-复测时将下方示例的信令地址换成实际地址，并设置 `NEMCBRIDGE_GEYSER_TEST_PROTOCOL=auto`。本次未验证官方 BDS 26.71 或网易手机客户端渲染。配置与进服错误码见 [Geyser 接入](https://nemcbridge.ucket.top/wiki/geyser/)。
+复测时将下方示例的信令地址换成实际地址，并设置 `NEMCBRIDGE_GEYSER_TEST_PROTOCOL=auto`。网易手机客户端渲染仍需实机确认。配置与进服错误码见 [Geyser 接入](https://nemcbridge.ucket.top/wiki/geyser/)。
+
+### 下界顶层与重生回归
+
+Beta.2 在独立的 Java 26.4.1 测试世界中启用 `gameplay.nether-roof-workaround: true`。协议 898 模拟客户端通过直连和 WebRTC 两条链路验证了以下操作。关闭和开启立即重生各重复两轮。
+
+- 首次加载时解码下界 Y=133 的钻石块，再由 Java 控制台在相邻位置放置并移除同种方块。核对初始区块、方块更新和空气的运行时 ID。
+- 在下界死亡，等主世界的出生状态就绪后完成重生，确认可以打开背包。
+- 同一玩家点击充满能量的重生锚并在下界重生。由 Java 服务端确认充能从 4 降为 3、玩家位于锚附近，再检查背包交互。
+
+复验只可使用一次性测试世界。测试会改动下界 `(7,132,7)` 至 `(11,133,9)`、临时强制加载该区块并击杀测试角色。将专用 Java 控制台的标准输入接到仅当前用户可写的命名管道，确保模拟角色使用原名、创造模式且没有旧重生点，然后执行以下命令。
+
+```sh
+LOBBYKEEPER_BDS_TEST=http://127.0.0.1:19271 \
+NEMCBRIDGE_GEYSER_TEST_PROTOCOL=auto \
+NEMCBRIDGE_GEYSER_CONTROL_PIPE=/path/to/java-console.fifo \
+go test -count=2 -timeout=120s ./internal/integration -run '^TestGeyserRealNetherRoof$' -v
+```
+
+测试沿用客户端收到死亡通知后回送就绪包的流程。它能验证区块内容、协议顺序和服务端交互，实际手机画面、触控和 HUD 仍需在网易客户端检查。
 
 ## Geyser 验证（2026-11-07）
 
@@ -96,7 +146,7 @@ Allay、PowerNukkitX、Nukkit、Nukkit-MOT、PocketMine-MP、Cloudburst、Dragon
 - StartGame、权限、玩家初始化、区块和子区块传输，包含 blob 缓存路径。
 - BDS 直连链路及本地 WebRTC 链路的中文 / emoji 聊天；连续正确和错误命令后保持连接。
 - 每次会话 96 次网易动作，随后三次成功命令回执。
-- 两个资源包、超过 1 MiB 的多分片下载、SHA256 和 ZIP 内容校验；标准请求和网易提前响应下载；内置经典材质预加载与后端资源包合并，最后收到 StartGame。
+- 两个资源包、超过 1 MiB 的多分片下载、SHA256 和 ZIP 内容校验；标准请求和网易提前响应下载；分别验证自动隐藏内置经典材质和手动导入组件预加载，两种方式都能收到 StartGame。
 
 新转换层另有来自未修改 gophertunnel v1.51.1 编码器的 51 个固定样本，覆盖三种枚举索引宽度、命令来源及输出类型；对可逆字段要求旧样本 → 898 解码 → 旧样本字节完全一致。同一生成器再用 v1.51.0（859）运行，51 个样本全部与 860 逐字节相同。另有音效边界、四种实体包、32/64 位心跳音效 metadata、任意物品额外数据与丢包后的 AES 计数回归。10 秒模糊测试通过。主源码的单元测试和 `go vet` 通过。
 
@@ -109,7 +159,8 @@ Allay、PowerNukkitX、Nukkit、Nukkit-MOT、PocketMine-MP、Cloudburst、Dragon
 - 944：方块坐标 Y 改为有符号编码，覆盖方块更新、容器、告示牌、地图、结构、声音、InventoryTransaction 及 PlayerAuthInput 内嵌物品交互；给旧客户端的物品使用请求补缺省冷却状态。坐标转换直接修改原字节，保留物品额外数据与 NBT。
 - 975：转换 InventorySlot 可选容器、MobEquipment 新物品封装、事件位置、声音句柄、附魔费用、维度数据和命令参数类型。物品扩展数据及盾牌时间戳保持原字节；移动预测同步补三个未设置属性。后端原有配方继续下发，不承诺新增熔炼与其他玩法在旧客户端具有相同 UI。
 - 三档新增声音都做编号映射；旧客户端没有的新声音丢弃，心跳声音降为 Undefined。新瞄准、箭与烟花 metadata 136–141 移除。
-- 旧客户端没有的数据驱动 UI、纹理偏移、体素形状、独立相机样条、定位条、时钟同步、属性层等新增包不下发。975 新调试形状、商店与在线状态包不下发；不能因此使用这些新增客户端功能。
+- 944 起按连接记录主世界时钟和命名相机路径，播放镜头时把路径展开为 898 的内联指令。缺少定义时仍保留淡入淡出、清除等其他动作。975 调试形状保留旧版能显示的内容。
+- 数据驱动 UI、纹理偏移、体素形状、定位条、属性层、商店与在线状态等功能需要客户端支持。旧版客户端可能无法显示这些内容。
 - **26.x BDS 后端必须启用 `block-network-ids-are-hashes=true`。** Geyser 原版顺序表现已支持上述全部协议档位，按连接转换，不需要该 BDS 选项；配置和验证见上方 Geyser 小节。已核对的新增原版内容使用下述映射；未列出的实验内容与自定义模组仍不保证显示或交互。
 - 关闭旧客户端的客户端地形生成，清零跨版本的方块校验和；实际区块仍由后端提供。
 - 26.10 起离线登录改为自签名 multiplayer token，并把签名客户端数据的 `SelfSignedId` 固定为原有账号 UUID。保持账号命名空间和玩家皮肤；不会把临时会话 UUID 用作存档身份。此路径仍要求后端允许离线身份，不是微软/Xbox 认证。
@@ -218,10 +269,10 @@ Endweave 从 0.5.0 改为 C++ 引擎，并移除了 859/860/898/924/944/975 转�
 
 ### 新版世界时钟
 
-对 1001 及以上已支持协议，桥接按每个连接收到的时钟注册表查找
+对 944 及以上已支持协议，桥接按每个连接收到的时钟注册表查找
 `minecraft:overworld`，把其初始化和后续同步转换为旧版 `SetTime`，并同步
 客户端的昼夜循环暂停状态。不假定数字时钟 ID，也不把自定义时钟当作主世界时间。
-`/time set`、`/time add` 和时钟时间查询的返回信息转换为旧客户端已有的翻译键。
+1001 及以上协议还会把 `/time set`、`/time add` 和时钟时间查询的返回信息转换为旧客户端已有的翻译键。
 这解决了服务端时间已改变、网易客户端天空仍未更新且显示 `commands.time.clock.set`
 的问题；其他自定义时钟及时间标记不提供旧版客户端 UI。
 

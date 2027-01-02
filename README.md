@@ -27,11 +27,13 @@
 ## 选择版本
 
 - **日常开房**可使用 [v1.7.1 稳定版](https://github.com/UCKETX/NEMCBridge/releases/tag/v1.7.1)。
-- **体验新功能**可选择 [v2.0.0-beta.1 测试版](https://github.com/UCKETX/NEMCBridge/releases/tag/v2.0.0-beta.1)。升级前请[备份数据目录](https://nemcbridge.ucket.top/wiki/upgrade/)，原有房间无需安装插件即可继续使用。
+- **体验新功能**可选择 [v2.0.0-beta.2 测试版](https://github.com/UCKETX/NEMCBridge/releases/tag/v2.0.0-beta.2)。升级前请[备份数据目录](https://nemcbridge.ucket.top/wiki/upgrade/)，原有房间无需安装插件即可继续使用。
+
+[Beta.2 更新说明](docs/releases/v2.0.0-beta.2.md) · [大厅召集](https://nemcbridge.ucket.top/wiki/gather/) · [导出脱敏诊断](https://nemcbridge.ucket.top/wiki/diagnostics/)
 
 2.0 Beta 支持在网页控制台安装和热重载 JavaScript 插件。可从 [16 个示例](https://nemcbridge.ucket.top/wiki/plugins/examples/)中选择服规菜单、UID 白名单或 QQ 群聊天互通，也可为后端配置 [RCON](https://nemcbridge.ucket.top/wiki/rcon/) 并授权可信插件执行指令。新版还支持删除好友、管理主页留言，并改进了 [Geyser 下界显示和重生](https://nemcbridge.ucket.top/wiki/geyser/)。
 
-[完整更新日志](https://nemcbridge.ucket.top/wiki/release-2/) · [插件安装指南](https://nemcbridge.ucket.top/wiki/plugins/guide/)
+[升级与回退](https://nemcbridge.ucket.top/wiki/upgrade/) · [插件安装指南](https://nemcbridge.ucket.top/wiki/plugins/guide/)
 
 ## 简介
 
